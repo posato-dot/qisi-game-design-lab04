@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>横板 2D 知识闯关 · 游戏策划与设计基础</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#eef2ff;
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;user-select:none}
+  #app{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px}
+  #stage{position:relative;width:min(100%,960px);max-height:100%;}
+  #hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;font-size:clamp(12px,2.7vw,15px);flex-wrap:wrap}
+  #hud .group{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  #hearts{color:#fb7185;letter-spacing:2px;font-size:1.1em}
+  #levelName{color:#5eead4;font-weight:700}
+  #timer{font-variant-numeric:tabular-nums;color:#c7d3ea}
+  #wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+  canvas{display:block;width:100%;aspect-ratio:880/480;background:#8fd3ff}
+  #coach{position:absolute;left:10px;top:10px;max-width:62%;display:flex;gap:8px;align-items:flex-start;
+    background:rgba(8,14,30,.92);border:1px solid rgba(251,191,36,.5);border-radius:14px;padding:7px 10px;
+    font-size:clamp(11px,2.4vw,14px);line-height:1.5;color:#e6ecfb;z-index:9;opacity:0;transform:translateY(-6px);
+    transition:opacity .25s,transform .25s;pointer-events:none}
+  #coach.show{opacity:1;transform:translateY(0)}
+  .cface{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#8df4e3,#3b82f6);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#06231f;font-size:13px;margin-top:1px}
+  #toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:rgba(6,10,22,.86);
+    border:1px solid rgba(251,191,36,.4);color:#fde68a;font-size:clamp(12px,2.8vw,14px);opacity:0;transition:opacity .25s;pointer-events:none;z-index:8;white-space:nowrap}
+  #toast.show{opacity:1}
+  #touch{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:10px 12px;pointer-events:none;z-index:6}
+  #touch .side{display:flex;gap:10px;pointer-events:auto}
+  .tbtn{width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(10,16,32,.42);
+    color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);touch-action:none;cursor:pointer}
+  .tbtn:active{background:rgba(94,234,212,.45)}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:12px;
+    background:rgba(6,10,22,.72);backdrop-filter:blur(3px);z-index:20}
+  .overlay.show{display:flex}
+  .card{width:min(100%,640px);max-height:100%;overflow:auto;background:#0f1830;border:1px solid rgba(255,255,255,.16);
+    border-radius:18px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .tag{display:inline-block;padding:2px 10px;border-radius:99px;background:rgba(94,234,212,.14);color:#5eead4;font-size:12px;font-weight:700;margin-right:6px}
+  .tag.amber{background:rgba(251,191,36,.16);color:#fbbf24}
+  .tag.pink{background:rgba(251,113,133,.16);color:#fb7185}
+  .qtitle{font-size:clamp(15px,3.2vw,20px);font-weight:800;line-height:1.5;margin:8px 0 10px}
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .opt{display:flex;gap:8px;align-items:center;text-align:left;width:100%;min-height:46px;padding:8px 10px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef2ff;font-size:clamp(13px,2.7vw,15px);line-height:1.4;cursor:pointer;font-weight:600}
+  .opt b{flex:0 0 24px;height:24px;border-radius:50%;background:rgba(94,234,212,.16);color:#5eead4;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .opt.right{background:rgba(94,234,212,.9);color:#06231f;border-color:#5eead4}
+  .opt.right b{background:#06231f;color:#5eead4}
+  .opt.wrong{background:rgba(251,113,133,.22);border-color:#fb7185;animation:shake .3s}
+  .opt.dim{opacity:.35}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .fb{min-height:22px;margin-top:10px;font-size:clamp(12px,2.6vw,14px);line-height:1.6;color:#c7d3ea}
+  .fb.ok{color:#86efac}.fb.no{color:#fda4af}
+  .btn{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:none;background:linear-gradient(135deg,#5eead4,#38bdf8);
+    color:#06231f;font-weight:800;font-size:clamp(14px,3vw,16px);cursor:pointer;padding:8px 12px}
+  .btn.ghost{background:rgba(255,255,255,.1);color:#eef2ff;border:1px solid rgba(255,255,255,.2)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.5)}
+  .btn.amber{background:linear-gradient(135deg,#fbbf24,#fb923c);color:#2b1a00}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+  .stat{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+  .stat small{display:block;color:#93a6c6;font-size:12px}
+  .stat span{font-size:clamp(16px,3.4vw,22px);font-weight:800;color:#5eead4}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row .btn{flex:1;min-width:120px}
+  .tune-box{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+  .tune-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
+  .tune-val{color:#5eead4}
+  .tune-msg{font-size:13px;line-height:1.6;margin-top:6px;color:#c7d3ea}
+  .tune-msg.ok{color:#86efac}.tune-msg.bad{color:#fda4af}.tune-msg.warn{color:#fde68a}
+  #tuneSvg{display:block;width:100%;height:auto;margin-top:6px}
+  .kpline{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .kchip{padding:3px 8px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(94,234,212,.14);color:#5eead4}
+  .kchip.weak{background:rgba(251,113,133,.16);color:#fb7185}
+  @media (max-width:560px){ .opts{grid-template-columns:1fr} .card{padding:10px 12px} .tbtn{width:52px;height:52px} .overlay{position:fixed;z-index:30;padding:12px} #coach{max-width:74%;font-size:11px} }
+</style>
+</head>
+<body>
+<div id="app"><div id="stage">
+  <div id="hud">
+    <div class="group"><span id="hearts">♥♥♥</span><span id="levelName">横板知识闯关</span></div>
+    <div class="group"><span>⭐ <b id="starCount">0</b></span><span>得分 <b id="score">0</b></span><span id="gateInfo">闸门 0/4</span><span id="timer">00:00</span></div>
+  </div>
+  <div id="wrap">
+    <canvas id="cv" width="880" height="480"></canvas>
+    <div id="coach"><span class="cface">启</span><span id="coachTxt"></span></div>
+    <div id="toast"></div>
+    <div id="touch"><div class="side"><div class="tbtn" id="btnL">◀</div><div class="tbtn" id="btnR">▶</div></div><div class="side"><div class="tbtn" id="btnJ">⤒</div></div></div>
+  </div>
+  <div class="overlay" id="ov"><div class="card" id="ovCard"></div></div>
+</div></div>
+<script>
+const KB = __KB_JSON__;
+const QS_RAW = __QUESTIONS_JSON__;
+const PERSONAL = __PERSONAL_JSON__;
+/* ============ 配置与题库 ============ */
+const W=880,H=480,GT=404;
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const QMAP={}; QS_RAW.forEach(q=>QMAP[q.id]=q);
+const GATE_QIDS=['Q05','Q07','Q09','Q11','Q03','Q13','Q15','Q17','Q01','Q19','Q21','Q23'];
+const JP=[{v:8.6,label:'太低'},{v:10.8,label:'偏低'},{v:13.0,label:'刚好'},{v:15.0,label:'偏高'},{v:16.8,label:'太高'}];
+const JP_H=JP.map(j=>Math.round(j.v*j.v/1.2));
+const TARGET_H=128;
+const PAL=[
+ {sky:['#7cc8f7','#e8f7ff'],hill1:'#9bd8b5',hill2:'#63bf92',gTop:'#79d38d',gBody:'#3d7a59',plat:'#6fc98a',accent:'#1f8f66',orb:'#ffe27a',spike:'#2c5d4c'},
+ {sky:['#ff9d6c','#ffe7bd'],hill1:'#e39a6b',hill2:'#b96548',gTop:'#e6a85e',gBody:'#7e4429',plat:'#d98f4f',accent:'#b8542f',orb:'#fff2c8',spike:'#5f2f1d'},
+ {sky:['#141c45','#3d4d95'],hill1:'#2b3773',hill2:'#1d2758',gTop:'#7d8ef2',gBody:'#28316b',plat:'#6a79d8',accent:'#7dd3fc',orb:'#e9f1ff',spike:'#11183f'}
+];
+/* 三关：数据驱动（与视频同源 knowledge.json） */
+const LEVELS=[
+ {name:'第 1 关 · 手感工坊', sub:'跳跃力度 · 土狼时间 · 跳跃缓冲 · 即时反馈', pal:0, width:3160,
+  segs:[[0,1080],[1270,3160]],
+  blocks:[[440,276,130]], plats:[[2120,332,86],[2290,300,86],[2460,332,86]],
+  spikes:[[2700,36]],
+  gates:[{x:660,qid:'Q05'},{x:1340,qid:'Q07'},{x:1880,qid:'Q09'},{x:2520,qid:'Q11'}], finish:2950,
+  tuneX:320, coyoteX:1080, starStart:2000, safeTune:true},
+ {name:'第 2 关 · 心流峡谷', sub:'核心循环 · 心流 · 难度节奏 · 关卡引导', pal:1, width:3420,
+  segs:[[0,620],[760,1420],[1560,2200],[2340,3420]],
+  blocks:[], plats:[[780,296,86],[930,272,86],[1080,296,86]],
+  spikes:[[1040,32],[1620,36],[1720,36],[2410,34],[2510,34]],
+  gates:[{x:480,qid:'Q03'},{x:1320,qid:'Q13'},{x:2080,qid:'Q15'},{x:3140,qid:'Q17'}], finish:3320,
+  riskRoute:true, restX:2740, adaptive:true},
+ {name:'第 3 关 · 策划工坊', sub:'策划角色 · 玩家动机 · MDA · 原型测试', pal:2, width:3520,
+  segs:[[0,600],[740,1500],[1640,2500],[2640,3520]],
+  blocks:[], plats:[[800,300,86],[1720,296,86],[2700,300,86]],
+  spikes:[[980,34],[1820,34],[2820,34]],
+  gates:[{x:480,qid:'Q01'},{x:1360,qid:'Q19'},{x:2360,qid:'Q21'},{x:3200,qid:'Q23'}], finish:3380,
+  badges:[
+    {x:842,y:258,key:'autonomy',name:'自主',desc:'自主：能选「安全路」还是「挑战路」，有意义的选择让玩家觉得「是我在决定怎么玩」。'},
+    {x:1762,y:254,key:'competence',name:'胜任',desc:'胜任：每收一颗星、过一个闸门，成长条都在涨——看得见的进步带来掌握感。'},
+    {x:2742,y:258,key:'relatedness',name:'归属',desc:'归属：小启一路陪着你、给你反馈——玩家需要和世界有连接感。'}
+  ]}
+];
+/* ============ 全局状态 ============ */
+let state='menu', levelIdx=0, L=null, P=null, camX=0, shake=0;
+let hearts=3, score=0, starsGot=0, starsTotal=0, totalTime=0, wrongCnt=0, qFirstOK=0;
+let deaths=0, deathsThisLevel=0, assistUsed=false, taught={}, badgesGot={};
+let keys={left:false,right:false,jumpHeld:false}; let jumpPressed=false;
+let tuneIdx=0, slowFrames=0, fullJumpFrames=0, coyoteAssistFrames=0, accT=0, last=0, quizTimer=null, quizGate=null, bannerT=0, coachTimer=0, toastTimer=0;
+let gateList=[], platRects=[], groundRects=[], spikeRects=[], blockRects=[], stars=[], parts=[], popups=[], afterimages=[];
+let sessionStats={}, profileSaved=false, lastMode='adventure', rush=null, frameNo=0, tipUntil=0;
+const LEARNER_KEY='qisi_learner_v1';
+
+/* ============ 存档 / 学习档案 ============ */
+function loadProfile(){ try{ return JSON.parse(localStorage.getItem(LEARNER_KEY)||'null'); }catch(e){ return null; } }
+function mergedProfile(){
+  const prev=loadProfile()||{perKP:{},totalAnswered:0,totalFirstOK:0,history:[]};
+  const cur=JSON.parse(JSON.stringify(prev));
+  cur.perKP=cur.perKP||{};
+  for(const k in sessionStats){
+    const s=sessionStats[k], p=cur.perKP[k]||(cur.perKP[k]={seen:0,firstOK:0,wrong:0});
+    p.seen+=s.seen; p.firstOK+=s.firstOK; p.wrong+=s.wrong;
+  }
+  return cur;
+}
+function saveProfile(){
+  if(profileSaved) return loadProfile();
+  const cur=mergedProfile();
+  cur.totalAnswered=(cur.totalAnswered||0)+Object.values(sessionStats).reduce((a,s)=>a+s.seen,0);
+  cur.totalFirstOK=(cur.totalFirstOK||0)+Object.values(sessionStats).reduce((a,s)=>a+s.firstOK,0);
+  cur.updatedAt=new Date().toISOString().slice(0,19);
+  cur.lastRun={mode:lastMode,score,totalTime:Math.round(totalTime),badges:Object.keys(badgesGot),assistUsed};
+  cur.history=(cur.history||[]).concat([{at:cur.updatedAt,mode:lastMode,score}]).slice(-6);
+  try{ localStorage.setItem(LEARNER_KEY, JSON.stringify(cur)); }catch(e){}
+  profileSaved=true;
+  return cur;
+}
+function recordAttempt(q, ok){
+  const k=q.kp.id;
+  const s=sessionStats[k]||(sessionStats[k]={seen:0,firstOK:0,wrong:0});
+  s.seen++; if(ok) s.firstOK++; else s.wrong++;
+}
+function weakOf(prof){
+  if(!prof||!prof.perKP) return [];
+  const out=[];
+  for(const k in prof.perKP){ const s=prof.perKP[k]; if(s.seen>0 && s.firstOK/s.seen<1) out.push({kp:k,rate:s.firstOK/s.seen}); }
+  out.sort((a,b)=>a.rate-b.rate);
+  return out;
+}
+function kpTitle(id){ const k=KB.points.find(p=>p.id===id); return k? k.no+'. '+k.title : id; }
+
+/* ============ 构建关卡 ============ */
+function buildLevel(i){
+  const lv=LEVELS[i]; const pal=PAL[lv.pal];
+  const gates=lv.gates.map((g,k)=>({x:g.x, open:false, q:QMAP[g.qid], idx:k, t:0}));
+  const starsArr=[];
+  const ss=lv.starStart||0;
+  lv.segs.forEach(([a,b])=>{
+    for(let x=Math.max(a+110,ss+60); x<b-70; x+=185){
+      if(gates.some(g=>Math.abs(g.x-x)<55)) continue;
+      if(lv.spikes.some(sp=>x>sp[0]-34&&x<sp[0]+sp[1]+34)) continue;
+      if(lv.tuneX && Math.abs(lv.tuneX-x)<80) continue;
+      if((lv.plats||[]).some(pl=>x>pl[0]-20 && x<pl[0]+pl[2]+20)) continue;
+      if(lv.blocks && lv.blocks.some(bl=>x>bl[0]-20&&x<bl[0]+bl[2]+20)) continue;
+      starsArr.push({x,y:GT-44,got:false,ph:(x*0.013)%6.28});
+    }
+  });
+  (lv.plats||[]).forEach(([x,y,w])=>starsArr.push({x:x+w/2,y:y-36,got:false,ph:(x*0.017)%6.28}));
+  L=Object.assign({},lv,{pal,gates,idx:i,assist:false,tuned:false,introShown:false,restShown:false,badgeShown:{}});
+  groundRects=lv.segs.map(([a,b])=>({x:a,y:GT,w:b-a,h:H-GT+20}));
+  platRects=(lv.plats||[]).map(([x,y,w])=>({x,y,w,h:16}));
+  blockRects=(lv.blocks||[]).map(([x,y,w])=>({x,y,w,h:GT-y+16}));
+  rebuildSpikes();
+  stars=starsArr; starsTotal=starsArr.length; starsGot=0;
+  hearts=3; deathsThisLevel=0; P={x:40,y:GT-34,w:26,h:34,vx:0,vy:0,onGround:true,face:1,coyote:7,anim:0,cpX:40,cpY:GT-34,buf:0};
+  camX=0; parts=[]; popups=[]; afterimages=[]; bannerT=1.9; shake=0; slowFrames=0;
+  updateHUD();
+  if(lv.badges) lv.badges.forEach(b=>{ if(!(b.key in (L.badgeGot||{}))) { } });
+  if(!L.badgeGot) L.badgeGot={};
+  if(lv.tuneX && i===0) tuneIdx=0;
+}
+function rebuildSpikes(){
+  if(L.assist) spikeRects=[]; else spikeRects=L.spikes.map(([x,w])=>({x,y:GT-16,w,h:16}));
+}
+function updateHUD(){
+  if(state==='rush'||state==='rushEnd'){
+    $('hearts').textContent='⚡'; $('levelName').textContent='速答模式 · 24 题';
+    $('starCount').textContent=rush?rush.correct:0; $('score').textContent=score;
+    $('gateInfo').textContent=rush?('第 '+Math.min(rush.i+1,rush.order.length)+'/'+rush.order.length+' 题'):'—';
+    const s=rush?Math.max(0,Math.ceil(rush.time)):0; $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    return;
+  }
+  $('hearts').textContent='♥'.repeat(Math.max(0,hearts))+'♡'.repeat(Math.max(0,3-hearts));
+  $('levelName').textContent=L?L.name:'横板知识闯关';
+  $('starCount').textContent=starsGot+'/'+starsTotal; $('score').textContent=score;
+  $('gateInfo').textContent=L?('闸门 '+L.gates.filter(g=>g.open).length+'/'+L.gates.length):'—';
+  const s=Math.floor(totalTime); $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function showToast(msg,ms){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),ms||1800); }
+function coach(msg,ms){ const el=$('coach'); $('coachTxt').textContent=msg; el.classList.add('show'); clearTimeout(coachTimer); coachTimer=setTimeout(()=>el.classList.remove('show'),ms||3400); }
+function hideCoach(){ $('coach').classList.remove('show'); clearTimeout(coachTimer); }
+function beep(freq,dur,type){ try{ window.__ac=window.__ac||new (window.AudioContext||window.webkitAudioContext)(); const ac=window.__ac; const o=ac.createOscillator(),g=ac.createGain(); o.type=type||'sine'; o.frequency.value=freq; g.gain.setValueAtTime(0.06,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+dur); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+dur); }catch(e){} }
+
+/* ============ 物理 ============ */
+function rectsHit(a,b){ return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y; }
+function solidRects(){ return groundRects.concat(platRects,blockRects); }
+function burst(x,y,n,col){ for(let i=0;i<n;i++){ const a=Math.random()*6.283, s=1+Math.random()*3.2; parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.2,life:1,col:col||'#5eead4',size:2+Math.random()*3}); } }
+function addPopup(x,y,text,col){ popups.push({x,y,text,col:col||'#fde68a',life:1.1}); }
+function doJump(auto,coyoteBonus){
+  const v=JP[tuneIdx].v;
+  P.vy=-v; P.onGround=false; P.coyote=0; P.buf=0;
+  beep(auto?920:520,0.08,'triangle');
+  burst(P.x+13,P.y+34,5,'rgba(255,255,255,.8)');
+  if(auto){ score+=50; addPopup(P.x+13,P.y-8,'跳跃缓冲 +50','#5eead4'); if(!taught.buffer){ taught.buffer=true; coach('跳跃缓冲生效：落地前按下的跳跃被记住，落地瞬间自动起跳。',3200); } }
+  else if(coyoteBonus){ score+=50; addPopup(P.x+13,P.y-8,'土狼时间 +50','#fbbf24'); }
+}
+function respawn(){
+  P.x=P.cpX; P.y=P.cpY; P.vx=0; P.vy=0; P.buf=0; P.face=1; P.onGround=true; P.coyote=7;
+}
+function activateAssist(){
+  if(L.assist) return;
+  L.assist=true; assistUsed=true; rebuildSpikes(); hearts=3;
+  burst(P.x+13,P.y+17,26,'#5eead4'); shake=6; beep(660,0.12,'sine'); setTimeout(()=>beep(990,0.16,'sine'),120);
+  showToast('心流调节：连续受挫 → 关闭本关尖刺，补满 3 心',2800);
+  coach('心流调节：连续受挫说明挑战 > 当前技能。已关闭本关尖刺并补满生命——难度要跟着玩家走。',5200);
+}
+function hurt(){
+  if(state!=='playing') return;
+  hearts--; deaths++; deathsThisLevel++; shake=10; beep(160,0.18,'square');
+  addPopup(P.x+13,P.y+6,'-1 ♥','#fb7185');
+  if(L.adaptive && deathsThisLevel>=2 && !L.assist){ activateAssist(); }
+  if(hearts<=0){ hearts=3; showToast('别灰心，回满 3 心，从存档点再来！'); }
+  else if(!(L.adaptive&&deathsThisLevel>=2)) showToast('回到最近存档点 · 失败代价很低');
+  burst(P.x+13,P.y+17,16,'#fb7185'); respawn(); updateHUD();
+}
+function coyoteTeachJump(){
+  if(state!=='teach_coyote') return;
+  state='playing';
+  const v=JP[tuneIdx].v;
+  P.vy=-v; P.vx=4.1; P.face=1; P.onGround=false; P.coyote=0; P.buf=0;
+  slowFrames=44; fullJumpFrames=48; coyoteAssistFrames=52; taught.coyote=true;
+  score+=50; addPopup(P.x+13,P.y-12,'土狼时间生效 +50','#fbbf24');
+  addPopup(P.x+13,P.y+22,'宽容窗内起跳 ✓','#5eead4');
+  coach('土狼时间：走出平台约 0.1 秒（约 7 帧）内仍然可以起跳——给「差一点」留容错。',4200);
+  beep(760,0.1,'triangle'); setTimeout(()=>beep(1040,0.1,'sine'),90);
+  burst(P.x+13,P.y+17,18,'#fbbf24');
+  for(let k=0;k<4;k++) afterimages.push({x:P.x,y:P.y,life:0.45+k*0.1,max:0.75});
+}
+function step(){
+  totalTime+=1/60; frameNo++;
+  if(bannerT>0) bannerT-=1/60;
+  if(shake>0) shake*=0.86;
+  if(P.buf>0) P.buf--;
+  // 目标提示 / 关卡引导
+  if(L.idx===0 && !L.introShown && P.x>60){ L.introShown=true; coach('第 1 关 · 手感工坊：先到调参台把跳跃力度调到「刚好」，再体验土狼时间和跳跃缓冲。',4600); }
+  if(L.idx===1 && !L.introShown && P.x>50){ L.introShown=true; coach('第 2 关 · 心流峡谷：挑战比技能高一点点。上方高路多 3 颗星但更难，主路更安全——风险越大，回报越高。',5200); }
+  if(L.idx===2 && !L.introShown && P.x>50){ L.introShown=true; coach('第 3 关 · 策划工坊：这次换你当策划——三枚徽章分别对应自主、胜任、归属。',4600); }
+  if(L.restX && !L.restShown && P.x>L.restX && P.x<L.restX+160){ L.restShown=true; coach('喘息段：紧张段落后安排恢复区，让玩家喘口气，再进入下一段挑战。',3800); }
+  // 调参台
+  if(L.tuneX && !L.tuned && state==='playing' && Math.abs(P.x-L.tuneX)<28 && P.onGround){ openBench(); return; }
+  // 水平输入
+  const acc=keys.left?-0.9:keys.right?0.9:0;
+  P.vx+=acc; P.vx*=0.82; const maxV=4.1;
+  P.vx=Math.max(-maxV,Math.min(maxV,P.vx));
+  if(coyoteAssistFrames>0 && !keys.left){ P.vx=maxV; P.face=1; coyoteAssistFrames--; }
+  if(Math.abs(P.vx)<0.05) P.vx=0;
+  if(P.vx!==0) P.face=P.vx>0?1:-1;
+  // 跳跃 / 缓冲
+  if(jumpPressed){
+    jumpPressed=false;
+    const grounded=P.onGround, inCoyote=!grounded && P.coyote>0;
+    if(grounded || inCoyote){
+      doJump(false,inCoyote);
+      if(inCoyote && !taught.coyote){ taught.coyote=true; coach('土狼时间生效：离开平台 0.1 秒内仍然可以起跳。',3000); }
+    } else {
+      P.buf=9;
+      if(!taught.bufferMsg){ taught.bufferMsg=true; coach('跳跃缓冲：落地前 8 帧内按下的跳跃会被记住，落地瞬间自动起跳。',4000); }
+    }
+  }
+  if(fullJumpFrames>0) fullJumpFrames--;
+  if(fullJumpFrames<=0 && !keys.jumpHeld && P.vy<-5.2) P.vy=-5.2;
+  P.vy+=0.6; if(P.vy>13) P.vy=13;
+  // 水平移动 + 碰撞
+  P.x+=P.vx;
+  for(const r of solidRects()){
+    if(rectsHit(P,r)){
+      if(P.vx>0) P.x=r.x-P.w; else if(P.vx<0) P.x=r.x+r.w;
+      P.vx=0;
+    }
+  }
+  // 闸门作为墙
+  for(const g of L.gates){
+    if(!g.open){
+      if(P.x+P.w>g.x-6 && P.x<g.x+40){
+        P.x=Math.min(P.x, g.x-P.w-4); P.vx=0;
+        if(P.x+P.w>=g.x-10){ openQuiz(g); return; }
+      }
+    }
+  }
+  P.x=Math.max(0,Math.min(P.x, L.width-P.w));
+  // 垂直移动 + 碰撞
+  P.onGround=false;
+  P.y+=P.vy;
+  for(const r of solidRects()){
+    if(rectsHit(P,r)){
+      if(P.vy>0){ P.y=r.y-P.h; P.vy=0; P.onGround=true; }
+      else if(P.vy<0){ P.y=r.y+r.h; P.vy=0.5; }
+    }
+  }
+  // 落地：缓冲兑现 / 土狼重置
+  if(P.onGround){
+    if(P.buf>0){ P.buf=0; doJump(true); }
+    else P.coyote=7;
+  } else if(P.coyote>0) P.coyote--;
+  // 土狼时间教学触发：走出平台边缘（非起跳）
+  if(L.coyoteX && !taught.coyote && !P.onGround && P.vy>0 && P.x>L.coyoteX-2 && P.x<L.coyoteX+34 && P.y>GT-90){
+    state='teach_coyote'; P.vx=4.1; P.face=1; hideCoach(); $('toast').classList.remove('show'); clearTimeout(toastTimer); return;
+  }
+  // 掉坑 / 尖刺
+  if(P.y>H+70){ hurt(); return; }
+  if(!L.assist) for(const s of spikeRects){ if(rectsHit({x:P.x+4,y:P.y+6,w:P.w-8,h:P.h-6}, s)){ hurt(); return; } }
+  // 知识星
+  for(const s of stars){
+    if(s.got) continue;
+    if(Math.abs(s.x-(P.x+13))<24 && Math.abs(s.y-(P.y+17))<28){
+      s.got=true; starsGot++; score+=10; beep(880,0.07,'sine'); burst(s.x,s.y,7,'#fbbf24'); addPopup(s.x,s.y-8,'+10','#fbbf24'); updateHUD();
+      if(!taught.feedback){ taught.feedback=true; tipUntil=totalTime+2.4; coach('即时反馈三件套：粒子（看见）+ 音效（听见）+ 飘字 +10（读懂）——即时、可读、不遮挡。',4600); }
+    }
+  }
+  // 徽章
+  if(L.badges){
+    for(const b of L.badges){
+      if(badgesGot[b.key]) continue;
+      if(Math.abs(b.x-(P.x+13))<26 && Math.abs(b.y-(P.y+17))<30){
+        badgesGot[b.key]=true; score+=100; beep(1175,0.12,'sine'); burst(b.x,b.y,18,'#fbbf24'); addPopup(b.x,b.y-10,'+100 '+b.name,'#fde68a');
+        coach(b.desc,5200); updateHUD();
+      }
+    }
+  }
+  // 粒子 / 飘字 / 残影
+  for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.08; p.life-=0.025; }
+  parts=parts.filter(p=>p.life>0);
+  for(const p of popups){ p.y-=0.55; p.life-=0.016; }
+  popups=popups.filter(p=>p.life>0);
+  for(const a of afterimages){ a.life-=0.03; }
+  afterimages=afterimages.filter(a=>a.life>0);
+  if(slowFrames>0) afterimages.push({x:P.x,y:P.y,life:0.55,max:0.55});
+  // 终点
+  if(L.gates.every(g=>g.open) && P.x+P.w>=L.finish-10){ levelClear(); return; }
+  // 相机
+  const target=Math.max(0,Math.min(P.x-320, L.width-W));
+  camX+=(target-camX)*0.12;
+  const s=Math.floor(totalTime); $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+
+/* ============ 绘制 ============ */
+function drawBG(t){
+  const p=L.pal;
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,p.sky[0]); g.addColorStop(1,p.sky[1]);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const sx=W-130-camX*0.04, sy=92;
+  ctx.fillStyle=p.orb; ctx.beginPath(); ctx.arc(sx,sy,34,0,7); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(sx,sy,48,0,7); ctx.fill();
+  if(LEVELS[levelIdx].pal===2){
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    for(let i=0;i<46;i++){ const x=(i*197)%W, y=(i*83)%210; ctx.globalAlpha=0.4+0.6*Math.abs(Math.sin(t*1.5+i)); ctx.fillRect(x,y,2,2); }
+    ctx.globalAlpha=1;
+  }
+  for(let i=0;i<5;i++){
+    const cx=(i*260-camX*0.18+t*6)%(W+240)-120, cy=64+(i%3)*42;
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.arc(cx,cy,24,0,7); ctx.arc(cx+26,cy+6,18,0,7); ctx.arc(cx-26,cy+8,16,0,7); ctx.fill();
+  }
+  function hills(off,amp,base,col,speed){
+    ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(0,H);
+    for(let x=0;x<=W;x+=20){
+      const wx=x+camX*speed+off;
+      const y=base-Math.abs(Math.sin(wx*0.0032))*amp-Math.sin(wx*0.0011)*18;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  }
+  hills(0,90,360,p.hill1,0.22); hills(600,70,392,p.hill2,0.45);
+}
+function drawPlayer(t){
+  const x=P.x+13, y=P.y+17;
+  const sq=P.onGround?1+Math.sin(P.anim*0.5)*0.03:1.06;
+  ctx.save(); ctx.translate(x,y); ctx.scale(1/sq,sq); ctx.scale(P.face,1);
+  // 围巾
+  ctx.fillStyle='#fbbf24';
+  ctx.beginPath(); ctx.moveTo(-6,-2); ctx.quadraticCurveTo(-22-Math.sin(t*8)*4,-6,-28-Math.sin(t*8)*3,2); ctx.lineTo(-22,6); ctx.quadraticCurveTo(-14,2,-6,6); ctx.closePath(); ctx.fill();
+  // 身体
+  ctx.fillStyle='#34d399'; ctx.beginPath(); ctx.roundRect(-15,-18,30,34,13); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(-11,-15,10,12,6); ctx.fill();
+  // 眼睛
+  ctx.fillStyle='#0b1020'; ctx.beginPath(); ctx.arc(2,-4,3.4,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(10,-4,3.4,0,7); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(3.2,-5.2,1.2,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(11.2,-5.2,1.2,0,7); ctx.fill();
+  ctx.strokeStyle='#0b1020'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(6,4,3.2,0.15,Math.PI-0.3); ctx.stroke();
+  // 脚
+  ctx.fillStyle='#0f766e';
+  const st=Math.sin(P.anim*0.6)*(P.onGround?3:0);
+  ctx.beginPath(); ctx.roundRect(-10+st,14,9,6,3); ctx.fill(); ctx.beginPath(); ctx.roundRect(2-st,14,9,6,3); ctx.fill();
+  ctx.restore();
+  // 缓冲提示环
+  if(P.buf>0 && !P.onGround){ ctx.strokeStyle='rgba(251,191,36,'+(0.35+0.05*P.buf)+')'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,P.y-6,14,0,7); ctx.stroke(); }
+}
+function starPath(r){ ctx.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*0.44:r; ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr); } ctx.closePath(); }
+function drawFinish(t){
+  const fx=L.finish, open=L.gates.every(g=>g.open), pulse=0.5+0.5*Math.sin(t*3);
+  if(open){
+    const gl=ctx.createRadialGradient(fx+20,GT-70,4,fx+20,GT-70,88); gl.addColorStop(0,'rgba(251,191,36,'+(0.5+0.3*pulse)+')'); gl.addColorStop(1,'rgba(251,191,36,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(fx+20,GT-70,88,0,7); ctx.fill();
+  }
+  ctx.fillStyle=open?'#1b2947':'#2a3350'; ctx.beginPath(); ctx.roundRect(fx-8,GT-118,56,118,24); ctx.fill();
+  ctx.strokeStyle=open?'#fbbf24':'rgba(255,255,255,.3)'; ctx.lineWidth=4; ctx.beginPath(); ctx.roundRect(fx-8,GT-118,56,118,24); ctx.stroke();
+  ctx.fillStyle=open?'#fde68a':'rgba(255,255,255,.35)'; ctx.font='700 14px "Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+  ctx.fillText(open?'通关':'集齐解答',fx+20,GT-126);
+  if(open){ ctx.fillStyle='rgba(251,191,36,.85)'; ctx.beginPath(); ctx.moveTo(fx+8,GT-96); ctx.lineTo(fx+30,GT-74); ctx.lineTo(fx+8,GT-52); ctx.closePath(); ctx.fill(); }
+}
+function drawWorld(t){
+  const p=L.pal;
+  ctx.save();
+  ctx.translate(-Math.round(camX)+(shake>0?(Math.random()*2-1)*shake:0), shake>0?(Math.random()*2-1)*shake*0.6:0);
+  // 地面
+  for(const r of groundRects){
+    ctx.fillStyle=p.gBody; ctx.fillRect(r.x,r.y,r.w,r.h);
+    ctx.fillStyle=p.gTop; ctx.fillRect(r.x,r.y,r.w,14);
+    ctx.fillStyle='rgba(255,255,255,.16)';
+    for(let x=r.x+10;x<r.x+r.w-6;x+=26) ctx.fillRect(x,r.y+3,10,3);
+    ctx.fillStyle='rgba(0,0,0,.14)';
+    for(let x=r.x+18;x<r.x+r.w-10;x+=74) ctx.fillRect(x,r.y+34+((x/74|0)%2)*14,18,6);
+  }
+  // 喘息段（第2关）
+  if(L.restX){ const rx=L.restX+40; ctx.fillStyle='rgba(255,255,255,.2)'; ctx.beginPath(); ctx.roundRect(rx,GT-30,54,8,4); ctx.fill(); ctx.fillRect(rx+6,GT-22,6,22); ctx.fillRect(rx+42,GT-22,6,22); ctx.fillStyle='#fef3c7'; ctx.font='700 13px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText('喘息段',rx+27,GT-42); }
+  // 方块台阶
+  for(const b of blockRects){
+    ctx.fillStyle=p.gBody; ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,b.h,8); ctx.fill();
+    ctx.fillStyle=p.gTop; ctx.beginPath(); ctx.roundRect(b.x,b.y,b.w,14,7); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.18)'; for(let x=b.x+8;x<b.x+b.w-8;x+=22) ctx.fillRect(x,b.y+4,8,3);
+    ctx.fillStyle='rgba(0,0,0,.14)'; for(let x=b.x+12;x<b.x+b.w-10;x+=40) ctx.fillRect(x,b.y+34+((x/40|0)%2)*16,14,5);
+  }
+  // 平台
+  for(const r of platRects){
+    ctx.fillStyle=p.gBody; ctx.beginPath(); ctx.roundRect(r.x,r.y+4,r.w,r.h+8,8); ctx.fill();
+    ctx.fillStyle=p.plat; ctx.beginPath(); ctx.roundRect(r.x,r.y,r.w,r.h,8); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.28)'; ctx.beginPath(); ctx.roundRect(r.x+6,r.y+3,r.w-12,4,2); ctx.fill();
+    if(L.riskRoute){ ctx.strokeStyle='rgba(251,191,36,.65)'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(r.x,r.y,r.w,r.h+10,8); ctx.stroke(); }
+  }
+  // 尖刺
+  if(!L.assist){
+    ctx.fillStyle=p.spike;
+    for(const s of spikeRects){
+      const n=Math.max(2,Math.round(s.w/12));
+      for(let i=0;i<n;i++){ const x=s.x+i*(s.w/n); ctx.beginPath(); ctx.moveTo(x,s.y+16); ctx.lineTo(x+s.w/n/2,s.y-2); ctx.lineTo(x+s.w/n,s.y+16); ctx.closePath(); ctx.fill(); }
+    }
+  }
+  // 调参台
+  if(L.tuneX){
+    const tx=L.tuneX, tuned=L.tuned;
+    ctx.fillStyle='rgba(8,14,30,.82)'; ctx.beginPath(); ctx.roundRect(tx-26,GT-56,52,56,10); ctx.fill();
+    ctx.strokeStyle=tuned?'#5eead4':'#fbbf24'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.roundRect(tx-26,GT-56,52,56,10); ctx.stroke();
+    ctx.strokeStyle=tuned?'#5eead4':'#fbbf24'; ctx.lineWidth=2.4; ctx.beginPath();
+    ctx.moveTo(tx-13,GT-42); ctx.lineTo(tx+13,GT-42); ctx.moveTo(tx-13,GT-29); ctx.lineTo(tx+13,GT-29);
+    ctx.moveTo(tx-4,GT-42); ctx.lineTo(tx-4,GT-36); ctx.moveTo(tx+6,GT-29); ctx.lineTo(tx+6,GT-23); ctx.stroke();
+    ctx.fillStyle=tuned?'#5eead4':'#fde68a'; ctx.font='700 12px "Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+    ctx.fillText(tuned?'已校准 ✓':'调参台',tx,GT-64);
+    if(!tuned){ ctx.fillStyle='rgba(251,191,36,.5)'; ctx.beginPath(); ctx.arc(tx,GT-86,5+2*Math.sin(t*4),0,7); ctx.fill(); }
+  }
+  // 知识星
+  for(const s of stars){
+    if(s.got) continue;
+    const bob=Math.sin(t*2.6+s.ph)*5, x=s.x, y=s.y+bob;
+    ctx.fillStyle='rgba(251,191,36,.18)'; ctx.beginPath(); ctx.arc(x,y,22,0,7); ctx.fill();
+    ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(t*1.8+s.ph)*0.18);
+    starPath(12); ctx.fillStyle='#fbbf24'; ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=2; ctx.stroke(); ctx.restore();
+  }
+  // 徽章
+  if(L.badges) for(const b of L.badges){
+    if(badgesGot[b.key]) continue;
+    const by=b.y+Math.sin(t*2.4+b.x)*4;
+    const gl=ctx.createRadialGradient(b.x,by,2,b.x,by,30); gl.addColorStop(0,'rgba(251,191,36,.55)'); gl.addColorStop(1,'rgba(251,191,36,0)');
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(b.x,by,30,0,7); ctx.fill();
+    ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(b.x,by,14,0,7); ctx.fill();
+    ctx.strokeStyle='#7c2d12'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(b.x,by,14,0,7); ctx.stroke();
+    ctx.fillStyle='#3b2a00'; ctx.font='800 11px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText(b.name,b.x,by+4);
+  }
+  // 闸门
+  for(const g of L.gates){
+    const gx=g.x;
+    if(g.open){ ctx.fillStyle='rgba(94,234,212,.22)'; ctx.beginPath(); ctx.ellipse(gx+14,GT-2,30,8,0,0,7); ctx.fill(); continue; }
+    const gl=ctx.createLinearGradient(gx,GT-150,gx,GT); gl.addColorStop(0,'rgba(94,234,212,0)'); gl.addColorStop(1,'rgba(94,234,212,.30)');
+    ctx.fillStyle=gl; ctx.fillRect(gx+3,GT-150,24,150);
+    ctx.fillStyle='#0f2b33'; ctx.beginPath(); ctx.roundRect(gx-4,GT-150,36,150,10); ctx.fill();
+    ctx.strokeStyle='#5eead4'; ctx.lineWidth=3; ctx.beginPath(); ctx.roundRect(gx-4,GT-150,36,150,10); ctx.stroke();
+    for(let k=0;k<4;k++){ const yy=GT-128+k*30+Math.sin(t*3+k+g.idx)*4; ctx.fillStyle='rgba(94,234,212,.75)'; ctx.beginPath(); ctx.moveTo(gx+6,yy); ctx.lineTo(gx+22,yy+8); ctx.lineTo(gx+6,yy+16); ctx.closePath(); ctx.fill(); }
+    const cy=GT-170+Math.sin(t*2+g.idx)*4;
+    ctx.save(); ctx.translate(gx+14,cy); ctx.rotate(Math.PI/4); ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.roundRect(-11,-11,22,22,4); ctx.fill(); ctx.restore();
+    ctx.fillStyle='rgba(251,191,36,.25)'; ctx.beginPath(); ctx.arc(gx+14,cy,22,0,7); ctx.fill();
+    if(PERSONAL && PERSONAL.weak && PERSONAL.weak.indexOf(g.q.kp.id)>=0){ ctx.fillStyle='rgba(251,113,133,.85)'; ctx.beginPath(); ctx.roundRect(gx-30,GT-244,88,20,10); ctx.fill(); ctx.fillStyle='#2a0a10'; ctx.font='800 11px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText('薄弱点强化',gx+14,GT-230); }
+    ctx.fillStyle='rgba(6,10,22,.55)'; ctx.beginPath(); ctx.roundRect(gx-22,GT-214,72,24,12); ctx.fill();
+    ctx.fillStyle='#fde68a'; ctx.font='700 13px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText('答题 '+g.q.id,gx+14,GT-197);
+  }
+  drawFinish(t);
+  // 残影
+  for(const a of afterimages){ const al=Math.max(0,a.life/(a.max||0.6))*0.5; ctx.fillStyle='rgba(94,234,212,'+al+')'; ctx.beginPath(); ctx.roundRect(a.x,a.y,26,34,11); ctx.fill(); }
+  // 粒子
+  for(const pt of parts){ ctx.globalAlpha=Math.max(0,pt.life); ctx.fillStyle=pt.col; ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.size,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  drawPlayer(t);
+  // 飘字
+  for(const pp of popups){ ctx.globalAlpha=Math.max(0,Math.min(1,pp.life*1.4)); ctx.font='800 16px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillStyle='rgba(6,10,22,.65)'; ctx.fillText(pp.text,pp.x+1,pp.y+1); ctx.fillStyle=pp.col; ctx.fillText(pp.text,pp.x,pp.y); }
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+function drawHudCanvas(t){
+  if(bannerT>0 && L){
+    const a=Math.min(1,bannerT/0.4);
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(6,10,22,.62)'; ctx.beginPath(); ctx.roundRect(W/2-210,116,420,72,20); ctx.fill();
+    ctx.fillStyle='#5eead4'; ctx.font='800 23px "Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText(L.name,W/2,150);
+    ctx.fillStyle='#c7d3ea'; ctx.font='500 13px "Microsoft YaHei",sans-serif'; ctx.fillText(L.sub,W/2,172);
+    ctx.restore();
+  }
+  if(tipUntil>totalTime && state==='playing'){
+    const x=W-312,y=14,w=298,h=98,a=Math.min(1,(tipUntil-totalTime)/0.4);
+    ctx.save(); ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(8,14,30,.9)'; ctx.beginPath(); ctx.roundRect(x,y,w,h,14); ctx.fill();
+    ctx.strokeStyle='rgba(94,234,212,.55)'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.fillStyle='#5eead4'; ctx.font='800 14px "Microsoft YaHei",sans-serif'; ctx.textAlign='left'; ctx.fillText('即时反馈三件套',x+14,y+24);
+    ctx.font='600 12px "Microsoft YaHei",sans-serif';
+    ctx.fillStyle='#fde68a'; ctx.fillText('👁 看见：粒子炸开 + 飘字 +10',x+14,y+46);
+    ctx.fillStyle='#93c5fd'; ctx.fillText('🔊 听见：清脆音效「叮」',x+14,y+66);
+    ctx.fillStyle='#c4b5fd'; ctx.fillText('🧠 读懂：分数 / 进度立刻更新',x+14,y+86);
+    ctx.restore();
+  }
+}
+function drawTeachCoyote(t){
+  // 背景 + 压暗
+  drawBG(t);
+  ctx.fillStyle='rgba(4,8,18,.62)'; ctx.fillRect(0,0,W,H);
+  const sx=P.x+13-camX, sy=P.y+17, zoom=1.55;
+  ctx.save(); ctx.translate(W/2,H/2+24); ctx.scale(zoom,zoom); ctx.translate(-sx,-sy);
+  drawWorld(t);
+  ctx.restore();
+  // 暗角
+  const vg=ctx.createRadialGradient(W/2,H/2,160,W/2,H/2,520); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  // 说明面板
+  const x=26,y=22,w=486,h=268;
+  ctx.fillStyle='rgba(8,14,30,.975)'; ctx.beginPath(); ctx.roundRect(x,y,w,h,20); ctx.fill();
+  ctx.strokeStyle='rgba(94,234,212,.7)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.textAlign='left';
+  ctx.fillStyle='#5eead4'; ctx.font='800 25px "Microsoft YaHei",sans-serif'; ctx.fillText('土狼时间 · Coyote Time',x+24,y+42);
+  // 迷你小启
+  drawMascotSmall(x+w-46,y+42,0.72,t);
+  ctx.fillStyle='#f1f5ff'; ctx.font='700 18px "Microsoft YaHei",sans-serif';
+  ctx.fillText('走出平台后的 0.1 秒（约 7 帧）内，',x+24,y+80);
+  ctx.fillText('仍然可以起跳！',x+24,y+106);
+  ctx.fillStyle='#9fb0cc'; ctx.font='500 14px "Microsoft YaHei",sans-serif';
+  ctx.fillText('作用：接住「我明明按了」的边缘输入，减少挫败。',x+24,y+130);
+  // 时间条
+  const bx=x+24,by=y+154,bw=w-48,bh=14;
+  ctx.fillStyle='rgba(255,255,255,.1)'; ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,7); ctx.fill();
+  ctx.fillStyle='rgba(251,191,36,.85)'; ctx.beginPath(); ctx.roundRect(bx+bw*0.42,by,bw*0.24,bh,7); ctx.fill();
+  ctx.fillStyle='#fde68a'; ctx.font='700 12px "Microsoft YaHei",sans-serif'; ctx.fillText('0.1s 宽容窗',bx+bw*0.67,by+11);
+  ctx.fillStyle='#93a6c6'; ctx.fillText('离台',bx,by+30); ctx.fillText('平台边缘',bx+bw*0.55,by+30); ctx.fillText('已离台',bx+bw-38,by+30);
+  ctx.fillStyle='#fbbf24'; ctx.font='800 16px "Microsoft YaHei",sans-serif';
+  ctx.fillText('按 空格 / ↑ / 点画面 / 右下 ⤒ → 立即起跳',x+24,y+232);
+  ctx.fillStyle='#93a6c6'; ctx.font='500 12px "Microsoft YaHei",sans-serif';
+  ctx.fillText('（教学助手会在窗外帮你保持向右速度，试一次就懂）',x+24,y+252);
+  ctx.textAlign='left';
+}
+function drawMascotSmall(x,y,s,t){
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.strokeStyle='#5eead4'; ctx.lineWidth=3.5; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(0,-30); ctx.quadraticCurveTo(3,-44,10,-50); ctx.stroke();
+  ctx.fillStyle='#fbbf24'; ctx.beginPath(); ctx.arc(10,-52,5.5+Math.sin(t*6),0,7); ctx.fill();
+  const bg=ctx.createLinearGradient(0,-34,0,34); bg.addColorStop(0,'#8df4e3'); bg.addColorStop(1,'#3b82f6');
+  ctx.fillStyle=bg; ctx.beginPath(); ctx.roundRect(-30,-34,60,64,24); ctx.fill();
+  ctx.fillStyle='rgba(8,18,40,.88)'; ctx.beginPath(); ctx.roundRect(-22,-20,44,32,14); ctx.fill();
+  ctx.fillStyle='#eafffb'; ctx.beginPath(); ctx.arc(-11,-7,5.6,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(11,-7,5.6,0,7); ctx.fill();
+  ctx.fillStyle='#0b1020'; ctx.beginPath(); ctx.arc(-11,-7,2.8,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(11,-7,2.8,0,7); ctx.fill();
+  ctx.strokeStyle='#5eead4'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(0,4,5.5,0.15,Math.PI-0.15); ctx.stroke();
+  ctx.restore();
+}
+function drawMenuBg(t){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0e1a36'); g.addColorStop(1,'#16264a');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  for(let i=0;i<40;i++){ const x=(i*173)%W, y=(i*97)%240; ctx.globalAlpha=0.25+0.5*Math.abs(Math.sin(t*1.2+i)); ctx.fillStyle='#9fb0cc'; ctx.fillRect(x,y,2,2); }
+  ctx.globalAlpha=1;
+  ctx.fillStyle='rgba(94,234,212,.10)'; ctx.beginPath(); ctx.arc(720,110,130,0,7); ctx.fill();
+  ctx.fillStyle='#79d38d'; ctx.beginPath(); ctx.moveTo(0,360); ctx.lineTo(200,300); ctx.lineTo(420,330); ctx.lineTo(660,280); ctx.lineTo(880,340); ctx.lineTo(880,480); ctx.lineTo(0,480); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#3d7a59'; ctx.fillRect(0,404,880,76);
+  ctx.fillStyle='#79d38d'; ctx.fillRect(0,404,880,14);
+  drawMascotSmall(790,404,1.1,t);
+}
+function render(t){
+  ctx.clearRect(0,0,W,H);
+  if(state==='menu'){ drawMenuBg(t); return; }
+  if(state==='rush'||state==='rushEnd'){ drawMenuBg(t); return; }
+  if(!L) return;
+  if(state==='teach_coyote'){ drawTeachCoyote(t); return; }
+  drawBG(t); drawWorld(t); drawHudCanvas(t);
+}
+
+/* ============ 答题闸门 ============ */
+function openQuiz(g){
+  if(state!=='playing') return;
+  state='quiz'; quizGate=g;
+  const q=g.q, ov=$('ov'), card=$('ovCard');
+  const Lb=['A','B','C','D'];
+  const isWeak=PERSONAL && PERSONAL.weak && PERSONAL.weak.indexOf(q.kp.id)>=0;
+  card.innerHTML=`
+    <div><span class="tag">知识闸门 ${g.idx+1}/${L.gates.length}</span><span class="tag amber">KP${String(q.kp.no).padStart(2,'0')} ${q.kp.title}</span>${isWeak?'<span class="tag pink">薄弱点强化</span>':''}</div>
+    <div class="qtitle">${q.q}</div>
+    <div class="opts" id="opts">${q.options.map((o,i)=>`<button class="opt" data-i="${i}"><b>${Lb[i]}</b><span>${o}</span></button>`).join('')}</div>
+    <div class="fb" id="fb">选一个你认为最对的答案${isWeak?' · 提示：'+q.kp.points[0]:''}</div>
+    <button class="btn" id="nextBtn" style="display:none">继续闯关 ▶</button>`;
+  ov.classList.add('show');
+  let solved=false, recorded=false;
+  card.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick=()=>{
+      if(solved) return;
+      const i=+btn.dataset.i;
+      if(!recorded){ recorded=true; recordAttempt(q, i===q.answer); }
+      if(i===q.answer){
+        solved=true;
+        card.querySelectorAll('.opt').forEach(b=>{ if(+b.dataset.i===q.answer) b.classList.add('right'); else b.classList.add('dim'); b.disabled=true; });
+        const fb=$('fb'); fb.className='fb ok';
+        fb.innerHTML='✓ 答对了！+100 分　<span style="color:#c7d3ea">'+q.explain+'</span>';
+        score+=100; qFirstOK++; beep(1040,0.12,'sine'); setTimeout(()=>beep(1320,0.14,'sine'),110);
+        burst(g.x+14,GT-90,22,'#5eead4'); updateHUD();
+        const nb=$('nextBtn'); nb.style.display='block';
+        const go=()=>{ if(state!=='quiz') return; clearTimeout(quizTimer); ov.classList.remove('show'); state='playing';
+          g.open=true; P.cpX=Math.min(g.x+46,L.width-P.w); P.cpY=GT-34; hearts=Math.min(3,hearts+1); updateHUD();
+          burst(g.x+14,GT-80,26,'#5eead4'); showToast('闸门开启！存档点已更新',1600);
+        };
+        nb.onclick=go; quizTimer=setTimeout(go,4200);
+      } else {
+        btn.classList.add('wrong'); btn.disabled=true;
+        const fb=$('fb'); fb.className='fb no';
+        fb.innerHTML='再想想～ 提示：'+q.explain;
+        beep(180,0.14,'square');
+      }
+    };
+  });
+}
+
+/* ============ 调参台 ============ */
+function tuneMini(idx){
+  const h=JP_H[idx], gy=116, sc=0.4, x0=20, x1=180;
+  const apex=Math.max(6,gy-h*sc);
+  const cy=gy*2-apex;
+  const ty=gy-TARGET_H*sc; // 目标线
+  return `<svg id="tuneSvg" viewBox="0 0 340 132" xmlns="http://www.w3.org/2000/svg">
+    <line x1="10" y1="${gy}" x2="330" y2="${gy}" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+    <line x1="10" y1="${ty}" x2="250" y2="${ty}" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <text x="254" y="${ty+4}" fill="#fde68a" font-size="11" font-weight="700">目标台阶 128px</text>
+    <path d="M${x0} ${gy} Q${(x0+x1)/2} ${cy} ${x1} ${gy}" fill="none" stroke="${idx===2?'#5eead4':(idx<2?'#fb7185':'#fbbf24')}" stroke-width="3" stroke-dasharray="6 5"/>
+    <circle cx="${(x0+x1)/2}" cy="${apex}" r="7" fill="${idx===2?'#5eead4':(idx<2?'#fb7185':'#fbbf24')}"/>
+  </svg>`;
+}
+function benchHTML(){
+  const h=JP_H[tuneIdx];
+  let cls='tune-msg', msg='';
+  if(tuneIdx<2){ cls+=' bad'; msg='太低：起跳最高只有 '+h+'px，够不到 128px 台阶——玩家会觉得「游戏不听话」。按「＋ 调高」继续调。'; }
+  else if(tuneIdx===2){ cls+=' ok'; msg='刚好：起跳约 '+h+'px，只比目标高一点点，够得着又好控——玩家觉得「跟手」。可以确认出发！'; }
+  else { cls+=' warn'; msg='太高：起跳约 '+h+'px，滞空太久、落点难控——像在月球上飘。按「− 降低」调到绿区。'; }
+  const ok=tuneIdx===2;
+  return `
+    <div><span class="tag">手感调参台</span><span class="tag amber">KP03 跳跃力度</span><span class="tag" style="background:rgba(96,165,250,.16);color:#93c5fd">规则：调到刚好</span></div>
+    <div class="qtitle">把跳跃力度调到刚好，跳上 128px 高台</div>
+    <div class="tune-box">
+      <div class="tune-head"><span>当前档位：${tuneIdx+1}/5 · ${JP[tuneIdx].label}</span><span class="tune-val">起跳高度 ≈ ${h}px</span></div>
+      <div class="${cls}" id="tuneMsg">${msg}</div>
+      ${tuneMini(tuneIdx)}
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="tuneMinus" ${tuneIdx<=0?'disabled':''}>− 降低</button>
+      <button class="btn ghost" id="tunePlus" ${tuneIdx>=4?'disabled':''}>＋ 调高</button>
+    </div>
+    <button class="btn" id="tuneOk" ${ok?'':'disabled'}>${ok?'确认手感，出发 ▶':'还差一点：把力度调进绿区'}</button>`;
+}
+function openBench(){
+  state='bench';
+  const ov=$('ov'), card=$('ovCard');
+  card.innerHTML=benchHTML();
+  ov.classList.add('show');
+  const bind=()=>{
+    const minus=$('tuneMinus'), plus=$('tunePlus'), okb=$('tuneOk');
+    if(minus) minus.onclick=()=>{ if(tuneIdx>0){ tuneIdx--; beep(380,0.06,'triangle'); openBench(); } };
+    if(plus) plus.onclick=()=>{ if(tuneIdx<4){ tuneIdx++; beep(560,0.06,'triangle'); openBench(); } };
+    if(okb) okb.onclick=()=>{ if(tuneIdx!==2) return; L.tuned=true; ov.classList.remove('show'); state='playing';
+      coach('手感锁定：跳跃力度调到刚刚好——约 141px，够上 128px 台阶，又不会飘。现在长按跳跃键试跳！',4600);
+      beep(880,0.1,'sine'); setTimeout(()=>beep(1180,0.12,'sine'),90); };
+  };
+  bind();
+}
+
+/* ============ 关卡结算 / 结局 ============ */
+function levelClear(){
+  state='levelclear'; beep(880,0.15,'sine'); setTimeout(()=>beep(1175,0.2,'sine'),140);
+  L.gates.forEach(g=>g.open=true);
+  const ov=$('ov'), card=$('ovCard'), last=levelIdx===LEVELS.length-1;
+  card.innerHTML=`
+    <div><span class="tag">通关</span><span class="tag amber">${L.name}</span>${L.assist?'<span class="tag pink">触发过心流调节</span>':''}</div>
+    <div class="qtitle">${last?'三关全部通过！':'本关完成！'}</div>
+    <div class="stats">
+      <div class="stat"><small>已用时间</small><span>${Math.floor(totalTime/60)}分${String(Math.floor(totalTime%60)).padStart(2,'0')}秒</span></div>
+      <div class="stat"><small>当前得分</small><span>${score}</span></div>
+      <div class="stat"><small>已收知识星</small><span>${starsGot} / ${starsTotal}</span></div>
+      <div class="stat"><small>一次答对</small><span>${qFirstOK} / ${(levelIdx+1)*4}</span></div>
+    </div>
+    <div class="fb">${L.idx===0?'下一关：心流峡谷——挑战比技能高一点点。':L.idx===1?'下一关：策划工坊——用三枚徽章检验动机设计。':'准备查看你的学习档案。'}</div>
+    <button class="btn" id="nextLv">${last?'查看最终成绩单 ▶':'进入下一关 ▶'}</button>`;
+  ov.classList.add('show');
+  $('nextLv').onclick=()=>{
+    ov.classList.remove('show');
+    if(last){ ending(); return; }
+    levelIdx++; buildLevel(levelIdx); state='playing';
+    coach(levelIdx===1?'第 2 关 · 心流峡谷：挑战比技能高一点点。上方高路多 3 颗星但更难，主路更安全——风险越大，回报越高。':(levelIdx===2?'第 3 关 · 策划工坊：这次换你当策划——三枚徽章分别对应自主、胜任、归属。':''), 4800);
+  };
+}
+function exportProfile(){
+  const data=JSON.stringify(loadProfile()||saveProfile(),null,2);
+  const blob=new Blob([data],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='qisi_learner_model_游戏策划.json';
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+}
+function ending(){
+  state='ending'; lastMode='adventure';
+  const prof=saveProfile();
+  const weak=weakOf(prof);
+  const s=Math.floor(totalTime);
+  const badges=Object.keys(badgesGot).length;
+  const weakText=weak.length? weak.map(w=>kpTitle(w.kp)).join('、') : '暂无（本局全部一次答对）';
+  const kpChips=KB.points.map(k=>{
+    const st=sessionStats[k.id]; const ok=st && st.seen>0 && st.firstOK===st.seen;
+    return `<span class="kchip ${ok?'':'weak'}">${ok?'✓':'△'} ${k.no}. ${k.title}</span>`;
+  }).join('');
+  const ov=$('ov'), card=$('ovCard');
+  card.innerHTML=`
+    <div><span class="tag amber">学习档案</span><span class="tag">游戏策划与设计基础 · 3 关通关</span>${assistUsed?'<span class="tag pink">心流调节 ×1</span>':''}</div>
+    <div class="qtitle">见习策划认证：${score} 分 · ${deaths} 次重试</div>
+    <div class="stats">
+      <div class="stat"><small>通关用时</small><span>${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒</span></div>
+      <div class="stat"><small>一次答对率</small><span>${Math.round(qFirstOK/12*100)}%</span></div>
+      <div class="stat"><small>收集徽章</small><span>${badges} / 3</span></div>
+      <div class="stat"><small>知识星</small><span>${starsGot} / ${starsTotal}</span></div>
+    </div>
+    <div style="font-size:13px;color:#93a6c6;margin:4px 0 2px">本局知识点掌握（✓ 一次答对 / △ 需复习）</div>
+    <div class="kpline">${kpChips}</div>
+    <div class="fb" style="margin-top:8px">📌 建议复习：<b style="color:#fda4af">${weakText}</b><br>学习档案已写入本机；导出后交给工作流，下次讲解顺序与速答题序会优先照顾薄弱点。</div>
+    <div class="row">
+      <button class="btn" id="exportLearner">导出学习档案 JSON</button>
+      <button class="btn ghost" id="again">再玩一次 ↻</button>
+      <button class="btn ghost" id="toMenu" style="flex-basis:100%">返回主菜单（速答模式）</button>
+    </div>`;
+  ov.classList.add('show');
+  $('exportLearner').onclick=exportProfile;
+  $('again').onclick=()=>{ ov.classList.remove('show'); startAdventure(); };
+  $('toMenu').onclick=()=>{ ov.classList.remove('show'); showMenu(); };
+}
+
+/* ============ 主菜单 & 速答模式 ============ */
+const RUSH_ORDER=(()=>{
+  const arr=QS_RAW.slice();
+  if(PERSONAL && PERSONAL.weak && PERSONAL.weak.length){
+    const rank={}; PERSONAL.weak.forEach((k,i)=>rank[k]=i);
+    arr.sort((a,b)=>{ const ra=rank[a.kp.id], rb=rank[b.kp.id]; if(ra!=null||rb!=null) return (ra!=null?ra:99)-(rb!=null?rb:99); return 0; });
+  } else {
+    // 无档案：第二题优先交错，让同一 KP 两道题分散
+    arr.sort((a,b)=>{ const ha=parseInt(a.id.slice(1))%2, hb=parseInt(b.id.slice(1))%2; return ha-hb || parseInt(a.id.slice(1))-parseInt(b.id.slice(1)); });
+  }
+  return arr;
+})();
+function showMenu(){
+  state='menu'; hideCoach(); rush=null; updateHUD();
+  const prof=loadProfile(); const weak=weakOf(prof);
+  const weakHtml=weak.length? weak.slice(0,4).map(w=>`<span class="kchip weak">${kpTitle(w.kp)}</span>`).join('') : '<span class="kchip">暂无记录：先玩一局生成学习档案</span>';
+  const ov=$('ov'), card=$('ovCard');
+  card.innerHTML=`
+    <div><span class="tag">启思 · 游戏策划与设计培训</span><span class="tag amber">v2.0 手感特别版</span>${PERSONAL&&PERSONAL.weak?'<span class="tag pink">已接入学习档案</span>':''}</div>
+    <div class="qtitle">横板 2D 知识闯关：边玩边懂游戏策划</div>
+    <div class="fb" style="margin:2px 0 8px">3 关 12 道答题闸门 · 调跳跃力度 · 土狼时间时停特写 · 跳跃缓冲 · 心流自动调节 · 3 枚动机徽章</div>
+    <button class="btn" id="btnAdventure">▶ 闯关模式（约 3–5 分钟，边玩边学）</button>
+    <button class="btn amber" id="btnRush">⚡ 速答模式（120 秒 · 24 题全题库）</button>
+    <div class="fb" style="margin-top:10px">操作：← → / A D 移动，空格 / ↑ 跳跃（按住更久跳更高，轻点小跳）；手机用左下 ◀ ▶ 与右下 ⤒。</div>
+    <div style="font-size:12px;color:#93a6c6;margin-top:6px">上次学习档案的薄弱点：</div>
+    <div class="kpline">${weakHtml}</div>`;
+  ov.classList.add('show');
+  $('btnAdventure').onclick=()=>{ ov.classList.remove('show'); startAdventure(); };
+  $('btnRush').onclick=()=>{ ov.classList.remove('show'); startRush(); };
+}
+function resetSession(){
+  score=0; totalTime=0; wrongCnt=0; qFirstOK=0; deaths=0; taught={}; badgesGot={}; sessionStats={}; profileSaved=false; tuneIdx=0; slowFrames=0; tipUntil=0; accT=0;
+}
+function startAdventure(){
+  resetSession(); levelIdx=0; lastMode='adventure'; buildLevel(0); state='playing';
+  showToast('走到发光的水晶闸门停下答题',2000);
+}
+function startRush(){
+  resetSession(); rush={i:0,order:RUSH_ORDER,correct:0,wrong:0,time:120,locked:false,answered:0}; lastMode='rush'; state='rush'; updateHUD();
+  showRushQ();
+}
+function showRushQ(){
+  if(!rush) return;
+  if(rush.i>=rush.order.length || rush.time<=0){ endRush(); return; }
+  const q=rush.order[rush.i], ov=$('ov'), card=$('ovCard'), Lb=['A','B','C','D'];
+  rush.locked=false;
+  const isWeak=PERSONAL && PERSONAL.weak && PERSONAL.weak.indexOf(q.kp.id)>=0;
+  card.innerHTML=`
+    <div><span class="tag">速答模式</span><span class="tag amber">KP${String(q.kp.no).padStart(2,'0')} ${q.kp.title}</span>${isWeak?'<span class="tag pink">薄弱点优先</span>':''}<span class="tag" style="float:right">${rush.i+1} / ${rush.order.length}</span></div>
+    <div class="qtitle">${q.q}</div>
+    <div class="opts" id="opts">${q.options.map((o,i)=>`<button class="opt" data-i="${i}"><b>${Lb[i]}</b><span>${o}</span></button>`).join('')}</div>
+    <div class="fb" id="fb">选出最对的答案（答完自动进入下一题）</div>`;
+  ov.classList.add('show'); updateHUD();
+  card.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick=()=>{
+      if(!rush || rush.locked) return; rush.locked=true;
+      const i=+btn.dataset.i, ok=i===q.answer; recordAttempt(q, ok); rush.answered++;
+      card.querySelectorAll('.opt').forEach(b=>{ if(+b.dataset.i===q.answer) b.classList.add('right'); else if(b===btn) b.classList.add('wrong'); b.disabled=true; });
+      const fb=$('fb');
+      if(ok){ rush.correct++; score+=100; fb.className='fb ok'; fb.innerHTML='✓ 答对了！+100　'+q.explain; beep(1040,0.1,'sine'); }
+      else { rush.wrong++; wrongCnt++; fb.className='fb no'; fb.innerHTML='✗ 正确答案：'+Lb[q.answer]+'　'+q.explain; beep(180,0.12,'square'); }
+      updateHUD();
+      setTimeout(()=>{ if(state!=='rush') return; rush.i++; if(rush.i>=rush.order.length) endRush(); else showRushQ(); }, 900);
+    };
+  });
+}
+function endRush(){
+  if(state!=='rush') return;
+  state='rushEnd'; lastMode='rush';
+  const prof=saveProfile(); const weak=weakOf(prof);
+  const total=rush.order.length, answered=rush.answered, acc=answered?Math.round(rush.correct/answered*100):0;
+  const ov=$('ov'), card=$('ovCard');
+  card.innerHTML=`
+    <div><span class="tag amber">速答结算</span><span class="tag">${answered}/${total} 题</span>${timeUpTag()}</div>
+    <div class="qtitle">正确率 ${acc}% · 得分 ${score}</div>
+    <div class="stats">
+      <div class="stat"><small>答对</small><span>${rush.correct}</span></div>
+      <div class="stat"><small>答错</small><span>${rush.wrong}</span></div>
+      <div class="stat"><small>剩余时间</small><span>${Math.max(0,Math.ceil(rush.time))}s</span></div>
+      <div class="stat"><small>学习档案</small><span>已更新</span></div>
+    </div>
+    <div class="fb">${weak.length? '薄弱点：'+weak.map(w=>kpTitle(w.kp)).join('、')+'。导出后交给工作流，下次会优先复习这些知识点。':'全部一次答对，状态很好！'}</div>
+    <div class="row">
+      <button class="btn" id="rushAgain">再速答一局 ⚡</button>
+      <button class="btn ghost" id="backMenu">返回主菜单</button>
+    </div>`;
+  ov.classList.add('show');
+  $('rushAgain').onclick=()=>{ ov.classList.remove('show'); startRush(); };
+  $('backMenu').onclick=()=>{ ov.classList.remove('show'); showMenu(); };
+}
+function timeUpTag(){ return rush && rush.time<=0 ? '<span class="tag pink">时间到</span>' : ''; }
+function backToMenu(){ $('ov').classList.remove('show'); showMenu(); }
+
+/* ============ 输入 ============ */
+function pressJump(){
+  keys.jumpHeld=true; jumpPressed=true;
+  if(state==='teach_coyote') coyoteTeachJump();
+}
+function releaseJump(){ keys.jumpHeld=false; }
+function bindHold(el,on,off){
+  const dn=e=>{ e.preventDefault(); on(); }; const up=e=>{ e.preventDefault(); off(); };
+  el.addEventListener('pointerdown',dn); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('pointerleave',up);
+}
+bindHold($('btnL'),()=>keys.left=true,()=>keys.left=false);
+bindHold($('btnR'),()=>keys.right=true,()=>keys.right=false);
+bindHold($('btnJ'),()=>pressJump(),()=>releaseJump());
+window.addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','Space','KeyA','KeyD','KeyW'].includes(e.code)) e.preventDefault();
+  if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=true;
+  if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=true;
+  if((e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW') && !e.repeat){ pressJump(); }
+  if(e.code==='Enter'){ const b=$('nextBtn'); if(b&&b.style.display!=='none') b.click(); }
+});
+window.addEventListener('keyup',e=>{
+  if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=false;
+  if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=false;
+  if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW') releaseJump();
+});
+$('cv').addEventListener('pointerdown',()=>{ if(state==='teach_coyote') coyoteTeachJump(); });
+
+/* ============ 主循环 ============ */
+showMenu(); updateHUD();
+last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state==='playing'){
+    accT+=dt*(slowFrames>0?0.34:1);
+    if(slowFrames>0) slowFrames--;
+    let guard=0;
+    while(accT>=1/60 && guard<8){ if(state==='playing') step(); accT-=1/60; guard++; }
+    if(accT>0.2) accT=0.2;
+    if(state==='playing' && P) P.anim+=Math.abs(P.vx)*0.35;
+  } else if(state==='teach_coyote' || state==='quiz' || state==='bench' || state==='levelclear' || state==='ending'){
+    accT=0;
+  } else if(state==='rush' && rush){
+    rush.time-=dt;
+    if(rush.time<=0 && !rush.locked){ rush.time=0; endRush(); }
+  }
+  render(now/1000);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ============ 自动化测试接口 ============ */
+window.__game={
+  get state(){return state}, get P(){return P}, get L(){return L}, get score(){return score}, get levelIdx(){return levelIdx},
+  get tuneIdx(){return tuneIdx}, get taught(){return taught}, get keys(){return keys}, get rush(){return rush}, get badges(){return badgesGot},
+  get coachText(){return $('coachTxt').textContent}, get profile(){return loadProfile()}, get GT(){return GT},
+  teleport(x,y){ if(!L||!P) return; P.x=x; if(y!=null) P.y=y; P.vx=0; P.vy=0; camX=Math.max(0,Math.min(P.x-320,L.width-W)); },
+  jump(v){ if(v){ pressJump(); } else { releaseJump(); } },
+  coyoteJump(){ coyoteTeachJump(); },
+  forceHurt(){ hurt(); },
+  openNext(){ const g=L.gates.find(g=>!g.open); if(g) openQuiz(g); },
+  pickRight(){ const b=document.querySelector('#ov .opt.right'); if(b) b.click(); else { const g=quizGate||L.gates.find(x=>!x.open); const q=g.q; document.querySelector('#ov .opt[data-i="'+q.answer+'"]').click(); } },
+  next(){ const b=$('nextBtn'); if(b) b.click(); },
+  get quizGate(){ return quizGate; },
+  finishRush(){ if(rush){ rush.time=0; endRush(); } },
+  restart(){ $('ov').classList.remove('show'); showMenu(); }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+{
+  "fps": 30,
+  "resolution": [
+    1280,
+    720
+  ],
+  "total_seconds": 48,
+  "scenes": [
+    {
+      "id": "P00",
+      "type": "intro",
+      "seconds": 5,
+      "visual": "intro",
+      "label": "个性化复习 · 开场",
+      "captions": [
+        {
+          "text": "小启按你的学习档案，只复习薄弱点。",
+          "dur": 5,
+          "e": "cheer"
+        }
+      ]
+    },
+    {
+      "id": "P01",
+      "type": "explain",
+      "kp": "KP3",
+      "seconds": 12,
+      "visual": "jump",
+      "label": "重点 03 跳跃手感：力度要可调可预期",
+      "captions": [
+        {
+          "text": "同一颗跳跃键，按住越久跳得越高。",
+          "dur": 4,
+          "a": [
+            905,
+            322
+          ],
+          "e": "point"
+        },
+        {
+          "text": "力度太低够不到台阶，玩家觉得不听话。",
+          "dur": 4,
+          "a": [
+            742,
+            492
+          ],
+          "e": "think"
+        },
+        {
+          "text": "力度过高又难控落点，调到刚好最跟手。",
+          "dur": 4,
+          "a": [
+            760,
+            392
+          ],
+          "e": "smile"
+        }
+      ]
+    },
+    {
+      "id": "P01Q",
+      "type": "quiz",
+      "qid": "Q06",
+      "seconds": 7,
+      "revealAt": 5,
+      "label": "变式检测 · KP03",
+      "captions": [
+        {
+          "text": "再测一次：这个知识点掌握了吗？",
+          "dur": 7,
+          "e": "think"
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "type": "explain",
+      "kp": "KP8",
+      "seconds": 12,
+      "visual": "stairs",
+      "label": "重点 08 难度节奏：教学—练习—测试",
+      "captions": [
+        {
+          "text": "新机制不要一次全倒给玩家。",
+          "dur": 4,
+          "a": [
+            600,
+            452
+          ],
+          "e": "point"
+        },
+        {
+          "text": "先教学，再练习，最后组合测试。",
+          "dur": 4,
+          "a": [
+            790,
+            470
+          ],
+          "e": "point"
+        },
+        {
+          "text": "紧张之后安排喘息段，再继续升级。",
+          "dur": 4,
+          "a": [
+            1040,
+            362
+          ],
+          "e": "wink"
+        }
+      ]
+    },
+    {
+      "id": "P02Q",
+      "type": "quiz",
+      "qid": "Q16",
+      "seconds": 7,
+      "revealAt": 5,
+      "label": "变式检测 · KP08",
+      "captions": [
+        {
+          "text": "再测一次：这个知识点掌握了吗？",
+          "dur": 7,
+          "e": "think"
+        }
+      ]
+    },
+    {
+      "id": "P99",
+      "type": "outro",
+      "seconds": 5,
+      "visual": "outro",
+      "label": "个性化复习 · 收尾",
+      "captions": [
+        {
+          "text": "薄弱点先过关，再回游戏里检验。",
+          "dur": 5,
+          "e": "cheer"
+        }
+      ]
+    }
+  ]
+}

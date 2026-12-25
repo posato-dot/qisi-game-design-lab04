@@ -1,0 +1,83 @@
+{
+  "perKP": {
+    "KP3": {
+      "seen": 1,
+      "firstOK": 0,
+      "wrong": 1
+    },
+    "KP4": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP5": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP6": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP2": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP7": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP8": {
+      "seen": 1,
+      "firstOK": 0,
+      "wrong": 1
+    },
+    "KP9": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP1": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP10": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP11": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    },
+    "KP12": {
+      "seen": 1,
+      "firstOK": 1,
+      "wrong": 0
+    }
+  },
+  "totalAnswered": 12,
+  "totalFirstOK": 10,
+  "history": [
+    {
+      "at": "2026-12-25T12:24:48",
+      "mode": "adventure",
+      "score": 1230
+    }
+  ],
+  "updatedAt": "2026-12-25T12:24:48",
+  "lastRun": {
+    "mode": "adventure",
+    "score": 1230,
+    "totalTime": 10,
+    "badges": [],
+    "assistUsed": false
+  },
+  "exportedFrom": "横板2D知识闯关.html（模拟闯关：KP3/KP8 首次答错后重选）",
+  "exportedAt": "2026-12-25T12:24:49"
+}

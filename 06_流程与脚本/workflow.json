@@ -1,0 +1,305 @@
+{
+  "course": {
+    "title": "游戏策划与设计基础",
+    "subtitle": "从玩家体验到可玩的手感",
+    "series": "启思 · 游戏策划与设计培训",
+    "version": "2.0",
+    "knowledge_base": "自建知识库 v2（12 知识点 / 24 题 / 覆盖策划基础与操作手感）"
+  },
+  "pipeline": "pipeline/build.py（单源构建）+ pipeline/qa_gate.py（质量门）+ pipeline/record.js（录制）+ pipeline/test_game.js（自动通关）",
+  "stages": [
+    {
+      "name": "knowledge_base",
+      "input": "公开游戏设计理论（核心循环 / 手感三件套 / 心流 / SDT / MDA / 迭代）",
+      "output": "source/knowledge.json（12 KP / 24 题）",
+      "rule": "人工整理 + 结构校验",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "parse_extract",
+      "input": "knowledge.json",
+      "output": "12 个知识点 / 24 题（objective/example/prereq 进入 props）",
+      "rule": "schema + 字段保真",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "storyboard",
+      "input": "storyboard.json",
+      "output": "17 镜 / 177s / 41 条字幕 + 小启锚点",
+      "rule": "reading_speed ≤5.0（实测 4.75）",
+      "elapsed_ms": 9
+    },
+    {
+      "name": "video_script",
+      "input": "storyboard.json + knowledge.json",
+      "output": "04_视频/游戏策划与设计基础_微课.html（Canvas 1280×720）",
+      "rule": "时间轴确定性渲染 + 吉祥物光标/表情",
+      "elapsed_ms": 6
+    },
+    {
+      "name": "courseware_md",
+      "input": "knowledge.json",
+      "output": "02_课件/游戏策划与设计基础_课件.md",
+      "rule": "同源渲染",
+      "elapsed_ms": 22
+    },
+    {
+      "name": "game_script",
+      "input": "knowledge.json",
+      "output": "05_游戏Demo/横板2D知识闯关.html（3 关 / 12 闸门 / 2 玩法）",
+      "rule": "知识点覆盖校验 + 物理/教学机制",
+      "elapsed_ms": 9
+    },
+    {
+      "name": "quality_gate",
+      "input": "全部产物",
+      "output": "qa（9 条规则）",
+      "rule": "score=100",
+      "elapsed_ms": 28
+    }
+  ],
+  "knowledge": {
+    "kp_count": 12,
+    "quiz_count": 24,
+    "modules": 4,
+    "fields": [
+      "objective",
+      "points",
+      "pits",
+      "example",
+      "prereq",
+      "summary",
+      "visual"
+    ],
+    "answers_distribution": [
+      7,
+      5,
+      6,
+      6
+    ]
+  },
+  "storyboard": {
+    "scenes": 17,
+    "explain": 12,
+    "quiz": 3,
+    "total_seconds": 177,
+    "max_cps": 4.75,
+    "captions": 41,
+    "mascot_cues": 36
+  },
+  "qa": {
+    "score": 100,
+    "thresholds": {
+      "reading_speed": 5.0,
+      "duration_budget": 180
+    },
+    "checks": [
+      {
+        "id": "fidelity_teaching_fields",
+        "level": "pass",
+        "detail": "全部 12 个知识点的目标/例子/先修/易错/要点均非空"
+      },
+      {
+        "id": "coverage",
+        "level": "pass",
+        "detail": "12 个知识点 × 2 题 = 24 题；12 个讲解镜头全覆盖"
+      },
+      {
+        "id": "reading_speed",
+        "level": "pass",
+        "detail": "最大 4.75 字/秒 ≤ 5.0（41 条字幕）"
+      },
+      {
+        "id": "quiz_validity",
+        "level": "pass",
+        "detail": "24 题均 4 个唯一选项 + 索引合法 + 解析非空；答案分布 A/B/C/D = [7, 5, 6, 6]"
+      },
+      {
+        "id": "duration_budget",
+        "level": "pass",
+        "detail": "177s ≤ 180s"
+      },
+      {
+        "id": "game_usable",
+        "level": "pass",
+        "detail": "12 知识点 → 12 道闯关闸门；24 题题库（含速答模式）"
+      },
+      {
+        "id": "mascot_cues",
+        "level": "pass",
+        "detail": "全部讲解字幕带画面内锚点与合法表情（12 镜）"
+      },
+      {
+        "id": "video_game_alignment",
+        "level": "pass",
+        "detail": "视频讲解 12 KP = 游戏闸门 12 KP；每镜有意图标签与时长"
+      },
+      {
+        "id": "concept_fidelity",
+        "level": "pass",
+        "detail": "24 题均与所属知识点要点文本共享 ≥2 个核心词或命中标题关键词"
+      }
+    ],
+    "meta": {
+      "score": 100,
+      "warned": 0,
+      "failed": 0,
+      "total_seconds": 177,
+      "max_cps": 4.75,
+      "captions": 41,
+      "kp_count": 12,
+      "quiz_count": 24,
+      "explain_scenes": 12,
+      "scenes": 17,
+      "answers": [
+        7,
+        5,
+        6,
+        6
+      ],
+      "thresholds": {
+        "reading_speed": 5.0,
+        "duration_budget": 180
+      },
+      "score_rule": "100 - 5*warn - 20*fail"
+    }
+  },
+  "game": {
+    "mode_adventure": {
+      "levels": 3,
+      "gates": 12,
+      "mechanics": [
+        "跳跃力度调参台（5 档，目标 128px 台阶）",
+        "土狼时间（7 帧，时停 + 放大特写 + 残影）",
+        "跳跃缓冲（9 帧输入缓冲 + 落地自动起跳）",
+        "即时反馈（粒子/音效/飘字）",
+        "心流自适应（连摔 2 次自动关闭尖刺 + 补满生命）",
+        "风险与奖励（心流峡谷高空星星）",
+        "喘息段",
+        "三枚动机徽章",
+        "学习档案导出"
+      ]
+    },
+    "mode_rush": {
+      "time_limit_s": 120,
+      "questions": 24,
+      "order": "薄弱点优先（接入学习档案时）"
+    },
+    "single_file": true,
+    "external_links": 0,
+    "answer_visible_in_html": true,
+    "answer_note": "离线单文件无后端，答案以明文/索引存在 HTML 与内存中，F12 可见；计分只作练习反馈，不做防作弊"
+  },
+  "fallback": {
+    "used": true,
+    "reason": "本机未提供 LLM 通道（/api/llm/status 不可用；基线环境 404/429），全流程使用确定性规则与模板生成，未冒充 AI 生成",
+    "generator": "template-rules"
+  },
+  "personalization": {
+    "learner": {
+      "updatedAt": "2026-12-25T12:24:48",
+      "totalAnswered": 12,
+      "totalFirstOK": 10
+    },
+    "weak": [
+      {
+        "kp": "KP3",
+        "rate": 0.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP8",
+        "rate": 0.0,
+        "seen": 1
+      }
+    ],
+    "strong": [
+      {
+        "kp": "KP1",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP2",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP4",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP5",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP6",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP7",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP9",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP10",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP11",
+        "rate": 1.0,
+        "seen": 1
+      },
+      {
+        "kp": "KP12",
+        "rate": 1.0,
+        "seen": 1
+      }
+    ],
+    "strategy": {
+      "order": "薄弱知识点优先讲，每个薄弱点讲完立刻做 1 道变式题；已掌握知识点跳过",
+      "extra_practice": "速答模式 24 题：薄弱点题目置顶；闯关模式薄弱点闸门标注「薄弱点强化」并给要点提示"
+    },
+    "before_standard": {
+      "scenes": 17,
+      "seconds": 177,
+      "weak_kps_covered_in_first_60s": [
+        "KP3"
+      ],
+      "weak_cover_count_first60": 1
+    },
+    "after_personalized": {
+      "scenes": 6,
+      "seconds": 48,
+      "weak_kps_covered_in_first_60s": [
+        "KP3",
+        "KP8"
+      ],
+      "weak_cover_count_first60": 2,
+      "weak_time_ratio": 0.5
+    },
+    "outputs": {
+      "storyboard_personalized": "03_分镜/storyboard_personalized.json",
+      "video_html": "04_视频/个性化复习_微课.html",
+      "game_html": "05_游戏Demo/个性化闯关.html"
+    }
+  },
+  "outputs": {
+    "knowledge_base": "01_知识库/游戏设计知识库.md",
+    "courseware": "02_课件/游戏策划与设计基础_课件.md",
+    "storyboard": "03_分镜/游戏策划与设计基础_分镜表.md",
+    "video_html": "04_视频/游戏策划与设计基础_微课.html",
+    "video_mp4": "04_视频/游戏策划与设计基础_微课.mp4",
+    "game_html": "05_游戏Demo/横板2D知识闯关.html",
+    "props": "06_流程与脚本/props.json"
+  }
+}

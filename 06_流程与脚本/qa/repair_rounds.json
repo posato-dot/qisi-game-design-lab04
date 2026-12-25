@@ -1,0 +1,24 @@
+{
+  "elapsed_ms": 15.8,
+  "rounds": [
+    {
+      "round": 1,
+      "triggered": [
+        "reading_speed"
+      ],
+      "score": 80,
+      "max_cps": 7.86,
+      "total_seconds": 117,
+      "hint": "阅读速度超标：每条字幕需 ≤5 字/秒；按「一段 4 秒 ≤19 字」拆成 3 条，并把讲解场景恢复为 12 秒。"
+    },
+    {
+      "round": 2,
+      "triggered": [],
+      "score": 100,
+      "max_cps": 4.75,
+      "total_seconds": 177,
+      "hint": "复检通过"
+    }
+  ],
+  "decision": "保留第 2 轮：复检通过（100 分），采用返修稿"
+}

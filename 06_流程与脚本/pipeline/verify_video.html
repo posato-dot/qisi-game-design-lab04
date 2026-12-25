@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:1280px;height:720px}</style>
+<canvas id="c" width="1280" height="720"></canvas><video id="v" muted playsinline style="display:none"></video>
+<script>
+const q=new URLSearchParams(location.search), v=document.getElementById('v');
+window.__v={ready:false}; v.preload='auto'; v.src=q.get('src');
+v.onloadedmetadata=()=>{ window.__v={ready:true,duration:v.duration,w:v.videoWidth,h:v.videoHeight}; };
+v.onerror=()=>{ window.__v={ready:false,err:String(v.error&&v.error.code)}; };
+window.seek=function(t){ return new Promise(res=>{ v.onseeked=()=>{ document.getElementById('c').getContext('2d').drawImage(v,0,0,1280,720); res(true); }; v.currentTime=t; }); };
+</script>

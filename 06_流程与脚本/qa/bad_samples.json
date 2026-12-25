@@ -1,0 +1,50 @@
+[
+  {
+    "name": "正常样本",
+    "expect": "pass",
+    "score": 100,
+    "failed": 0,
+    "max_cps": 4.75,
+    "blocked": false,
+    "detail": "全部规则通过"
+  },
+  {
+    "name": "坏样本1_三选项",
+    "how": "把 Q01 的 4 个选项删成 3 个",
+    "expect": "quiz_validity",
+    "score": 80,
+    "failed": 1,
+    "blocked": true,
+    "failed_rules": [
+      "quiz_validity"
+    ],
+    "max_cps": 4.75,
+    "detail": "题目问题: ['Q01 选项数 3']"
+  },
+  {
+    "name": "坏样本2_答案越界",
+    "how": "把 Q02 的 answer 改成 5（合法 0–3）",
+    "expect": "quiz_validity",
+    "score": 80,
+    "failed": 1,
+    "blocked": true,
+    "failed_rules": [
+      "quiz_validity"
+    ],
+    "max_cps": 4.75,
+    "detail": "题目问题: ['Q02 答案索引 5']"
+  },
+  {
+    "name": "坏样本3_要点超长",
+    "how": "把 S03 的 3 条字幕合并成 1 条超长字幕（120+ 字 / 12s，约 10+ 字/秒）",
+    "expect": "reading_speed",
+    "score": 80,
+    "failed": 1,
+    "blocked": true,
+    "failed_rules": [
+      "reading_speed"
+    ],
+    "max_cps": 8.42,
+    "detail": "超标/不闭合: ['S03 101字/12s=8.42']"
+  }
+]

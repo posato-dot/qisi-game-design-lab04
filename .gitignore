@@ -1,0 +1,5 @@
+# WorkBuddy 预览生成的临时元数据，不上传
+*.miora
+.DS_Store
+Thumbs.db
+__pycache__/

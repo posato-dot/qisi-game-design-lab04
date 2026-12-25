@@ -1,0 +1,38 @@
+{
+  "说明": "表 4-2 基线 vs 我的版本（数据来自本次实测：workflow.json / qa / record_status.json / test_game_report.json，可一条命令复现）",
+  "compared_versions": {
+    "baseline": "实验四首版交付（v1，13 镜 168s、8 知识点 16 题、16 闸门纯答题闯关、无吉祥物、8 条质检规则）+ 指南基线口径（79 字塞 7 秒、固定帧数公式）",
+    "new": "v2（本次升级：12 知识点 24 题、17 镜 177s、小启讲解光标与表情、手感三件套教学、趣味闯关 2 玩法、9 条质检规则、个性化复习与学习闭环）",
+    "guide_formula_baseline": "frames = 120 + 210N + 300Q + 60(N-Q) + 150 = 120 + 210×12 + 300×3 + 60×9 + 150 = 4230 帧 → 4230/30 = 141.0s（N=12 讲解、Q=3 测验；v1 基线口径）"
+  },
+  "metrics": [
+    {"metric": "知识点数 N", "baseline": 8, "new": 12, "delta": "+4", "evidence": "workflow.json:knowledge.kp_count；knowledge.json:points"},
+    {"metric": "题库量（4 选 1，含答案与解析）", "baseline": 16, "new": 24, "delta": "+8", "evidence": "workflow.json:knowledge.quiz_count"},
+    {"metric": "模块数", "baseline": 5, "new": 4, "delta": "-1（按学习路径重新归并）", "evidence": "knowledge.json:modules"},
+    {"metric": "分镜场景数", "baseline": 13, "new": 17, "delta": "+4（12 讲解 + 3 随堂测 + 片头片尾）", "evidence": "storyboard.json / workflow.json:storyboard.scenes"},
+    {"metric": "视频帧数 / 时长", "baseline": "5040 帧 / 168s（24–25fps 可变）", "new": "5310 帧 / 177.0s（成片实测 176.97s，30fps 定帧）", "delta": "+270 帧 / +9s，仍 ≤180s", "evidence": "workflow.json:video.frames；record_status.json:total=177；verify_video.js META duration=176.9693"},
+    {"metric": "视频时长上限校验", "baseline": "168 ≤ 180 通过", "new": "177 ≤ 180 通过", "delta": "通过（余量 3s）", "evidence": "workflow.json:qa.checks duration_budget"},
+    {"metric": "字幕条数 / 最大阅读速度", "baseline": "29 条 / 4.00 字/秒", "new": "41 条 / 4.75 字/秒（阈值 5.0）", "delta": "仍达标；讲解句每句 ≤20 字 4 秒", "evidence": "workflow.json:storyboard.captions / max_cps"},
+    {"metric": "吉祥物讲解光标", "baseline": "无", "new": "小启：36 个画面锚点 + 6 种表情（smile/point/think/wow/wink/cheer）+ 指向光圈与虚线 + 随堂测表情反馈", "delta": "新增", "evidence": "workflow.json:video.mascot；qa.checks mascot_cues；07_截图/视频静帧_*"},
+    {"metric": "讲解场景可操作性", "baseline": "纯文字要点卡", "new": "12 个知识点各有专属示意图（跳跃弧线/宽容窗时间轴/缓冲轨迹/反馈三通道/心流四区/难度阶梯/引导发光/动机三卡/MDA 箭头/迭代环）", "delta": "全部可视化", "evidence": "07_截图/视频静帧_033s..162s"},
+    {"metric": "游戏玩法数", "baseline": 1, "new": 2, "delta": "+1（闯关模式 + 120 秒速答模式 24 题）", "evidence": "workflow.json:game.mode_adventure / mode_rush；05_游戏Demo/横板2D知识闯关.html"},
+    {"metric": "游戏关卡 / 闸门", "baseline": "3 关 / 16 闸门（知识覆盖重复）", "new": "3 关 / 12 闸门（每知识点 1 闸门，覆盖 12/12）", "delta": "闸门更精、知识点全覆盖", "evidence": "workflow.json:game.mode_adventure.gates；qa.checks video_game_alignment"},
+    {"metric": "游戏教学机制（寓教于乐）", "baseline": "只有答题 + 跳跃平台", "new": "跳跃力度调参台（5 档，目标台阶 128px，绿区 141px）、可变跳跃、土狼时间时停特写（zoom 1.55，7 帧宽容窗）、跳跃缓冲（9 帧 + 落地自动起跳）、即时反馈三件套、心流自适应（连摔 2 次关尖刺补满 3 心）、风险/奖励高空星、喘息段、三枚 SDT 徽章（自主/胜任/归属）", "delta": "9 项教学化机制", "evidence": "workflow.json:game.mode_adventure.mechanics；07_截图/游戏截图_02..12"},
+    {"metric": "游戏自动化断言", "baseline": "未做（人工试玩）", "new": "26 项断言全部通过，Console/运行时异常 0", "delta": "新增自动化验收", "evidence": "07_截图/游戏自动化测试报告_test_game_report.json（pass=26 fail=0）"},
+    {"metric": "质量门规则数 / 得分", "baseline": "8 条 / 100", "new": "9 条 / 100（新增 mascot_cues、video_game_alignment、concept_fidelity 等）", "delta": "+1 条规则，全部 pass", "evidence": "workflow.json:qa.checks（9 项 level=pass）"},
+    {"metric": "坏样本拦截", "baseline": "未做", "new": "3/3 拦截（三选项 80 分、答案越界 80 分、超长字幕 80 分）", "delta": "新增", "evidence": "06_流程与脚本/qa/坏样本拦截记录.txt"},
+    {"metric": "返修回路", "baseline": "未做", "new": "第 1 轮 80 分（reading_speed：7.86 字/秒）→ 按提示拆 3×≤20 字并恢复 12s → 第 2 轮 100 分（4.75 字/秒）", "delta": "新增 2 轮收敛记录", "evidence": "06_流程与脚本/qa/repair_rounds.json"},
+    {"metric": "MP4 体积 / 规格", "baseline": "35.3 MB / H.264+AAC 1280×720 可变帧率", "new": "36.8 MB（38,593,671 字节，≤50MB）/ H.264(avc1 42E01F)+AAC 1280×720 30fps", "delta": "+1.5 MB", "evidence": "04_视频/record_status.json；verify_video.js META"},
+    {"metric": "单文件 HTML 体积 / 外链", "baseline": "61 KB / 0 外链", "new": "游戏 90.4 KB（92,531 字节）、视频片源 62.1 KB（63,620 字节）/ 均为 0 外链、0 外部图片与字体", "delta": "+29 KB（新增机制与示意图）", "evidence": "workflow.json:game.external_links=0；文件字节数"},
+    {"metric": "440px 移动端", "baseline": "可操作（虚拟按键 52px）", "new": "可操作：innerWidth=440、scrollWidth=440、按钮 52px、4 选项完整显示", "delta": "保持通过", "evidence": "test_game_report.json 440px layout & quiz PASS；07_截图/游戏截图_16..17"},
+    {"metric": "脚本构建耗时（ms）", "baseline": "—", "new": "storyboard 9ms + video_script 6ms + courseware 22ms + game_script 9ms + quality_gate 28ms ≈ 74ms（不含录制）", "delta": "毫秒级，可反复迭代", "evidence": "workflow.json:stages"},
+    {"metric": "MP4 录制耗时", "baseline": "≈170s（168s 片长）", "new": "185s（177s 片长，1.05× 实时）", "delta": "+15s", "evidence": "record.js 运行时长 3m5s"},
+    {"metric": "个性化复习（加分 A/C）", "baseline": "无（全员同一份微课与题库）", "new": "按学习档案只讲薄弱点：17 镜 177s → 6 镜 48s，前 60 秒覆盖薄弱点 1/2→2/2，薄弱点时长占比 50%", "delta": "时长 -73%，薄弱点覆盖 +1", "evidence": "06_流程与脚本/personalized_plan.json；04_视频/个性化复习_微课.html；05_游戏Demo/个性化闯关.html"},
+    {"metric": "需人工修正题数", "baseline": "0（v1 已人工核对）", "new": "0（24 题逐题核对：4 选项唯一、答案索引合法、解析与要点一致）", "delta": "0", "evidence": "qa.checks quiz_validity / concept_fidelity"}
+  ],
+  "honest_notes": [
+    "v1 的 8 条规则/168s/16 闸门等数字取自 v1 交付说明与首版 record_status（168s、36,967,436 字节），v2 数据全部来自本次可复现运行。",
+    "视频帧率：v1 用 MediaRecorder 实时录制得到约 24–25fps 可变帧率；v2 仍为实时录制，脚本时间轴按 30fps 定帧（5310 帧），成片容器时长 176.97s。",
+    "游戏答案在单文件离线 HTML 中仍是明文（设计选择：练习向、不设防作弊），已在 workflow.json:game.answer_visible_in_html 如实标注。"
+  ]
+}

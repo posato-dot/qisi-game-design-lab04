@@ -1,0 +1,136 @@
+{
+  "results": [
+    {
+      "name": "menu",
+      "pass": true,
+      "detail": "{\"state\":\"menu\",\"btns\":[true,true]}"
+    },
+    {
+      "name": "adventure start",
+      "pass": true,
+      "detail": "第 1 关 · 手感工坊"
+    },
+    {
+      "name": "bench opens (too low)",
+      "pass": true,
+      "detail": "{\"state\":\"bench\",\"idx\":0,\"okDisabled\":true,\"msg\":\"太低：起跳最高只有 62px，够不到 128px 台阶——玩\"}"
+    },
+    {
+      "name": "bench tuned to just right",
+      "pass": true,
+      "detail": "{\"idx\":2,\"okDisabled\":false,\"msg\":\"刚好：起跳约 141px，只比目标高一点点，够得着又好控——玩家觉得\"}"
+    },
+    {
+      "name": "tune locked",
+      "pass": true,
+      "detail": "手感锁定：跳跃力度调到刚刚好——约 141px，够上 128px 台阶，又不会飘。现在长按跳跃键试跳！"
+    },
+    {
+      "name": "tuned jump climbs 128px block",
+      "pass": true,
+      "detail": "{\"x\":508,\"y\":242,\"g\":true}"
+    },
+    {
+      "name": "gate Q05 opens",
+      "pass": true,
+      "detail": "quiz"
+    },
+    {
+      "name": "gate Q05 answered + feedback",
+      "pass": true,
+      "detail": "{\"fb\":\"✓ 答对了！+100 分　可变跳跃把高度控制\",\"hasNext\":true}"
+    },
+    {
+      "name": "coyote teach freeze triggers",
+      "pass": true,
+      "detail": "{\"state\":\"teach_coyote\",\"x\":1082,\"y\":371,\"coyote\":6}"
+    },
+    {
+      "name": "coyote jump lands across pit",
+      "pass": true,
+      "detail": "{\"x\":1309,\"y\":370,\"g\":true,\"state\":\"quiz\",\"taught\":true,\"score\":150}"
+    },
+    {
+      "name": "gate Q07 opens",
+      "pass": true,
+      "detail": "quiz"
+    },
+    {
+      "name": "jump buffer triggers auto jump",
+      "pass": true,
+      "detail": "{\"taught\":true,\"coach\":\"跳跃缓冲生效：落地前按下的跳跃被记住，落地瞬间自动起跳。\",\"score\":300,\"x\":1688,\"y\":338}"
+    },
+    {
+      "name": "gate Q09 opens",
+      "pass": true,
+      "detail": "quiz"
+    },
+    {
+      "name": "instant feedback tutorial",
+      "pass": true,
+      "detail": "{\"taught\":true,\"stars\":\"2/9\",\"coach\":\"即时反馈三件套：粒子（看见）+ 音效（听见）+ 飘字\"}"
+    },
+    {
+      "name": "gate Q11 opens",
+      "pass": true,
+      "detail": "quiz"
+    },
+    {
+      "name": "level 1 clear",
+      "pass": true,
+      "detail": "本关完成！"
+    },
+    {
+      "name": "enter level 2",
+      "pass": true,
+      "detail": "第 2 关 · 心流峡谷"
+    },
+    {
+      "name": "flow adaptive assist",
+      "pass": true,
+      "detail": "{\"assist\":true,\"hearts\":\"♥♥♥\",\"coach\":\"心流调节：连续受挫说明挑战 > 当前技能。已关闭本关尖刺并补\"}"
+    },
+    {
+      "name": "level 2 clear",
+      "pass": true,
+      "detail": "本关完成！"
+    },
+    {
+      "name": "enter level 3",
+      "pass": true,
+      "detail": "第 3 关 · 策划工坊"
+    },
+    {
+      "name": "three badges collected",
+      "pass": true,
+      "detail": "{\"autonomy\":true,\"competence\":true,\"relatedness\":true}"
+    },
+    {
+      "name": "ending + learner profile saved",
+      "pass": true,
+      "detail": "{\"title\":\"见习策划认证：1680 分 · 2 次重试\",\"kps\":12}"
+    },
+    {
+      "name": "rush mode starts",
+      "pass": true,
+      "detail": "{\"state\":\"rush\",\"total\":24,\"q\":\"Q02\"}"
+    },
+    {
+      "name": "rush answers advance",
+      "pass": true,
+      "detail": "{\"i\":4,\"correct\":4,\"score\":400}"
+    },
+    {
+      "name": "rush summary",
+      "pass": true,
+      "detail": "{\"state\":\"rushEnd\",\"title\":\"正确率 100% · 得分 400\"}"
+    },
+    {
+      "name": "440px layout & quiz",
+      "pass": true,
+      "detail": "{\"iw\":440,\"sw\":440,\"cw\":422,\"btn\":52,\"state\":\"quiz\",\"quiz\":true}"
+    }
+  ],
+  "errors": [],
+  "at": "2026-12-25T12:22:00.122Z"
+}
